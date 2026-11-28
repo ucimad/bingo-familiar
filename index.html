@@ -47,6 +47,7 @@ padding:3px;font:600 13px/1.1 "Roboto Slab",Georgia,serif;letter-spacing:-.01em;
 .cell .hat{position:absolute;top:-6px;left:50%;width:30px;height:25px;z-index:3;transform:translateX(-55%) rotate(-10deg);pointer-events:none}
 .cell .ico{display:block;margin:0 auto 3px;height:26px;width:auto;max-width:44px;pointer-events:none}
 .cell .ico.big{height:32px;max-width:62px}
+@media(max-width:380px){.cell .ico{height:19px;max-width:34px;margin-bottom:1px}.cell .ico.big{height:23px;max-width:44px}.cell.chartc>span{grid-template-columns:minmax(0,1fr) 14%}}
 .cell .face{display:block;margin:0 auto 2px;height:34px;width:auto;pointer-events:none}
 .cell .jer{display:block;margin:1px auto 0;width:64%;max-width:50px;height:auto;pointer-events:none}
 .cell .pre{display:block;font:700 11px/1.05 "Roboto Slab",serif}
@@ -91,9 +92,11 @@ button.cell:active{transform:scale(.92) rotate(-2deg)}
 @media(prefers-reduced-motion:reduce){.cell svg.st{transition:none}.grid.deal .cell,.cell.just svg.st,.card.shake,.cell.hop,.cell.free svg,.bubble.show{animation:none}}
 .garland{position:relative;height:26px;margin:-22px -6px 4px}
 .garland svg{width:100%;height:100%;overflow:visible}
-.bulb{animation:blink 1.6s ease-in-out infinite}
-.bulb:nth-child(3n+1){animation-delay:.5s}.bulb:nth-child(3n+2){animation-delay:1s}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.lb .halo{animation:glow var(--t,3s) ease-in-out var(--d,0s) infinite;transform-box:fill-box;transform-origin:center}
+.lb .core{animation:flick var(--t,3s) ease-in-out var(--d,0s) infinite}
+@keyframes glow{0%,100%{opacity:.9;transform:scale(1)}45%{opacity:.55;transform:scale(.88)}55%{opacity:.62;transform:scale(.9)}}
+@keyframes flick{0%,100%{opacity:1}45%{opacity:.62}55%{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.lb .halo,.lb .core{animation:none}}
 .card h2 span{display:inline-block;animation:drop .6s cubic-bezier(.3,1.5,.5,1) backwards}
 .card h2 span:nth-child(odd){color:var(--red)}.card h2 span:nth-child(even){color:#3f6b2e}
 @keyframes drop{from{opacity:0;transform:translateY(-22px) rotate(-12deg)}}
@@ -256,11 +259,13 @@ h3{font:400 22px "Special Elite",monospace;margin:26px 0 10px;letter-spacing:.03
 
 :root{--sage:#2f5d3a}
 body{border-top-width:0}
-.xlights{position:sticky;top:0;z-index:50;height:56px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%2256%22%3E%3Cpath%20d%3D%22M0%2010%20Q30%2026%2060%2018%20T120%2018%20T180%2018%20T240%2010%22%20stroke%3D%22%232b3a2b%22%20stroke-width%3D%222%22%20fill%3D%22none%22/%3E%3Cg%20transform%3D%22translate%2830%2016%29%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-2%22%20width%3D%228%22%20height%3D%227%22%20fill%3D%22%23555%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2213%22%20rx%3D%227%22%20ry%3D%2211%22%20fill%3D%22%23d23b37%22%20stroke%3D%22rgba%280%2C0%2C0%2C.25%29%22/%3E%3Cellipse%20cx%3D%22-2.5%22%20cy%3D%229%22%20rx%3D%222%22%20ry%3D%224%22%20fill%3D%22%23fff%22%20opacity%3D%22.5%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2890%2024%29%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-2%22%20width%3D%228%22%20height%3D%227%22%20fill%3D%22%23555%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2213%22%20rx%3D%227%22%20ry%3D%2211%22%20fill%3D%22%23e9b23a%22%20stroke%3D%22rgba%280%2C0%2C0%2C.25%29%22/%3E%3Cellipse%20cx%3D%22-2.5%22%20cy%3D%229%22%20rx%3D%222%22%20ry%3D%224%22%20fill%3D%22%23fff%22%20opacity%3D%22.5%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28150%2016%29%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-2%22%20width%3D%228%22%20height%3D%227%22%20fill%3D%22%23555%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2213%22%20rx%3D%227%22%20ry%3D%2211%22%20fill%3D%22%233f8a4a%22%20stroke%3D%22rgba%280%2C0%2C0%2C.25%29%22/%3E%3Cellipse%20cx%3D%22-2.5%22%20cy%3D%229%22%20rx%3D%222%22%20ry%3D%224%22%20fill%3D%22%23fff%22%20opacity%3D%22.5%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%28210%2024%29%22%3E%3Crect%20x%3D%22-4%22%20y%3D%22-2%22%20width%3D%228%22%20height%3D%227%22%20fill%3D%22%23555%22/%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2213%22%20rx%3D%227%22%20ry%3D%2211%22%20fill%3D%22%233d7fc4%22%20stroke%3D%22rgba%280%2C0%2C0%2C.25%29%22/%3E%3Cellipse%20cx%3D%22-2.5%22%20cy%3D%229%22%20rx%3D%222%22%20ry%3D%224%22%20fill%3D%22%23fff%22%20opacity%3D%22.5%22/%3E%3C/g%3E%3C/svg%3E") 0 0/240px 56px repeat-x,linear-gradient(#2f5d3a 0 10px,transparent 10px)}
+.xlights{position:sticky;top:0;z-index:50;height:58px;pointer-events:none;background:linear-gradient(rgba(84,15,21,.92) 0,rgba(84,15,21,.75) 55%,rgba(84,15,21,0))}
+.xlights svg,.garland svg{display:block;width:100%;height:100%;overflow:visible}
 .tag{background:#fff;border-color:#c9a24a;box-shadow:2px 3px 0 rgba(0,0,0,.12),inset 0 0 0 3px #fff,inset 0 0 0 4.5px #c9a24a}
 .tag b{color:#b8262c}
 .panel{background:linear-gradient(var(--paper),var(--paper)) padding-box,repeating-linear-gradient(-45deg,#b8262c 0 10px,#fff 10px 20px,#3c6b3f 20px 30px,#fff 30px 40px) border-box;border:6px solid transparent}
-body{background-color:#a82229;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%22120%22%3E%3Cg%20transform%3D%22translate%2810%208%29%20scale%280.9%29%22%3E%3Cpath%20d%3D%22M20%200L34%2022H27L38%2038H24V46H16V38H2L13%2022H6Z%22%20fill%3D%22%23f6efe2%22%20stroke%3D%22rgba%280%2C0%2C0%2C.18%29%22%20stroke-width%3D%221%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2878%2020%29%20scale%281%29%22%3E%3Cpath%20d%3D%22M10%201l2.6%206%206.4.6-4.9%204.2%201.5%206.3L10%2014.8%204.4%2018.1l1.5-6.3L1%207.6l6.4-.6z%22%20fill%3D%22%23e9b23a%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2820%2078%29%20scale%280.8%29%22%3E%3Cpath%20d%3D%22M10%201l2.6%206%206.4.6-4.9%204.2%201.5%206.3L10%2014.8%204.4%2018.1l1.5-6.3L1%207.6l6.4-.6z%22%20fill%3D%22%23f6efe2%22/%3E%3C/g%3E%3Cg%20transform%3D%22translate%2870%2064%29%20scale%280.9%29%22%3E%3Cpath%20d%3D%22M20%200L34%2022H27L38%2038H24V46H16V38H2L13%2022H6Z%22%20fill%3D%22%23f6efe2%22%20stroke%3D%22rgba%280%2C0%2C0%2C.18%29%22%20stroke-width%3D%221%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23e9b23a%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2255%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%22110%22%20cy%3D%22105%22%20r%3D%222%22/%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2260%22%20r%3D%222%22/%3E%3C/g%3E%3C/svg%3E"),repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 12px,transparent 12px 24px);background-size:120px 120px,auto;background-position:0 0}
+body{background:#7d1820}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#7d1820;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(120% 70% at 50% -8%,rgba(255,196,120,.22),rgba(255,196,120,0) 60%),linear-gradient(#9a2129,#7d1820 55%,#5f1218);background-size:160px 160px,100% 100%,100% 100%;background-repeat:repeat,no-repeat,no-repeat}
 .aviso{position:fixed;left:50%;top:14px;z-index:70;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:min(88vw,420px);padding:12px 20px 14px;text-align:center;background:#fbf6ec;border:2.5px solid var(--ink);border-radius:6px;box-shadow:5px 7px 0 rgba(0,0,0,.28);transform:translate(-50%,-160%) rotate(-1.5deg);transition:transform .35s cubic-bezier(.3,1.5,.5,1);cursor:pointer}
 .aviso.show{transform:translate(-50%,0) rotate(-1.5deg);visibility:visible;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
 .aviso{visibility:hidden;transition:transform .35s cubic-bezier(.3,1.5,.5,1),visibility 0s .35s}
@@ -530,18 +535,44 @@ const HAT=`<svg class="hat" viewBox="0 0 48 40" aria-hidden="true"><path d="M6 3
 const SAY=`<svg class="say" viewBox="0 0 16 14" aria-hidden="true"><path d="M2 1h12a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-4 3.5V9H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="#fff" stroke="#36352f" stroke-width="1.3"/></svg>`;
 const lbl=x=>esc(x.c);
 const TILES=["#fffdf6","#eef4e4","#fde9e6","#fff2cf","#f4ecdc"];
-{const g=$("#garland"),n=11;let b="";for(let i=0;i<n;i++){const x=(i+.5)/n*100,y=8+Math.sin(i/(n-1)*Math.PI)*8,c=["#d23b37","#e9b23a","#3f8f4e"][i%3];b+=`<g class="bulb"><rect x="${x-0.9}%" y="${y-3}" width="1.8%" height="4" fill="#36352f"/><ellipse cx="${x}%" cy="${y+5}" rx="1.5%" ry="6" fill="${c}" stroke="#36352f" stroke-width="1"/></g>`}
-g.innerHTML=`<svg preserveAspectRatio="none">${Array.from({length:n-1},(_,i)=>{const x1=(i+.5)/n*100,x2=(i+1.5)/n*100,y1=8+Math.sin(i/(n-1)*Math.PI)*8,y2=8+Math.sin((i+1)/(n-1)*Math.PI)*8;return`<line x1="${x1}%" y1="${y1}" x2="${x2}%" y2="${y2}" stroke="#2f5a2a" stroke-width="2"/>`}).join("")}${b}</svg>`}
+// String lights: a drooping wire, a dark socket per bulb, a glass bulb lit from inside (gradient, filament glow,
+// a highlight) and a soft halo of its own colour that breathes at its own pace.
+const LCOL=[["#ff5a48","#ffd0b8"],["#ffbf3a","#fff1c4"],["#4fe07f","#d9ffe4"],["#5aaeff","#dcefff"]];
+function lightsSVG(w,h,opt){
+  const {gap,sag,top,r,uid}=opt,n=Math.max(3,Math.round(w/gap)),step=w/n;
+  const yAt=x=>{const k=(x%(step*opt.span))/(step*opt.span);return top+sag*4*k*(1-k)};
+  let wire="",bulbs="",defs="";
+  LCOL.forEach(([c,hi],k)=>{defs+=`<radialGradient id="${uid}g${k}" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="${hi}"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".85"/></radialGradient>`+
+    `<radialGradient id="${uid}h${k}"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".35" stop-color="${c}" stop-opacity=".28"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`});
+  for(let x=0;x<=w;x+=2)wire+=(x?"L":"M")+x.toFixed(1)+" "+yAt(x).toFixed(1);
+  for(let i=0;i<n;i++){
+    const x=(i+.5)*step,y=yAt(x),k=i%4,tilt=((i*37)%19-9)*1.6,t=(2.6+((i*53)%17)/10).toFixed(2),d=(-((i*71)%31)/10).toFixed(2);
+    bulbs+=`<g class="lb" style="--t:${t}s;--d:${d}s" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${tilt})">`+
+      `<circle class="halo" cx="0" cy="${r*1.9}" r="${r*4.2}" fill="url(#${uid}h${k})"/>`+
+      `<rect x="${-r*.62}" y="-1" width="${r*1.24}" height="${r*1.05}" rx="${r*.18}" fill="#1f2a20"/>`+
+      `<rect x="${-r*.62}" y="${r*.25}" width="${r*1.24}" height="${r*.16}" fill="#3a4a3a"/>`+
+      `<path d="M${-r*.55} ${r*.95} C${-r*1.15} ${r*1.6} ${-r*.95} ${r*3.3} 0 ${r*3.55} C${r*.95} ${r*3.3} ${r*1.15} ${r*1.6} ${r*.55} ${r*.95} Z" fill="url(#${uid}g${k})"/>`+
+      `<ellipse class="core" cx="0" cy="${r*2.1}" rx="${r*.42}" ry="${r*.8}" fill="#fff" opacity=".85" style="filter:blur(${(r*.35).toFixed(1)}px)"/>`+
+      `<path d="M${-r*.5} ${r*1.55} C${-r*.62} ${r*2.1} ${-r*.45} ${r*2.7} ${-r*.18} ${r*2.95}" stroke="#fff" stroke-opacity=".75" stroke-width="${(r*.16).toFixed(2)}" fill="none" stroke-linecap="round"/>`+
+      `</g>`}
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs>${defs}</defs><path d="${wire}" stroke="#1d2a1e" stroke-width="${opt.wire}" fill="none" stroke-linecap="round"/>${bulbs}</svg>`;
+}
+function hangLights(){
+  const top=document.querySelector(".xlights"),g=$("#garland");
+  if(top)top.innerHTML=lightsSVG(top.clientWidth||innerWidth,58,{gap:46,sag:16,top:6,r:6.5,span:3,wire:2.2,uid:"xl"});
+  if(g)g.innerHTML=lightsSVG(g.clientWidth||300,26,{gap:30,sag:12,top:4,r:4,span:100,wire:1.8,uid:"gl"});
+}
+hangLights();let hlT=null;addEventListener("resize",()=>{clearTimeout(hlT);hlT=setTimeout(hangLights,150)});
 {const t=$("#ttl");t.innerHTML=[...t.textContent].map((ch,i)=>ch===" "?" ":`<span style="animation-delay:${i*45}ms">${ch}</span>`).join("")}
 {const sn=$("#snow");sn.innerHTML=Array.from({length:18},(_,i)=>`<i style="left:${(i*53)%100}%;--s:${4+i%4*2}px;--t:${9+i%5*3}s;--dl:-${(i*1.7)%12}s;--dx:${(i%2?1:-1)*(20+i%3*15)}px"></i>`).join("")}
 // Santa animation when a line or a bingo is made (transparent WebP + sound).
 const FX={linea:{img:"fx/santa-linea.webp",snd:"fx/santa-linea.mp3",ms:4000},bingo:{img:"fx/santa-bingo.webp",snd:"fx/santa-bingo.mp3",ms:9000}};
 const fxBlob={},fxAudio={};let fxT=null;
-function fxPreload(){for(const k in FX){if(!fxBlob[k])fxBlob[k]=fetch(FX[k].img).then(r=>r.ok?r.blob():null).catch(()=>null);if(!fxAudio[k]){const a=new Audio(FX[k].snd);a.preload="auto";fxAudio[k]=a}}}
+function fxPreload(only){for(const k in FX){if(only&&k!==only)continue;if(!fxBlob[k])fxBlob[k]=fetch(FX[k].img).then(r=>r.ok?r.blob():null).catch(()=>null);if(!fxAudio[k]){const a=new Audio(FX[k].snd);a.preload="auto";fxAudio[k]=a}}}
 async function playFx(k,msg,n){
   const fb=()=>{bubble(msg);confetti(n)};
   if(matchMedia("(prefers-reduced-motion: reduce)").matches)return fb();
-  fxPreload();
+  fxPreload(k);
   const a=fxAudio[k];try{a.currentTime=0;a.play().catch(()=>{})}catch(e){}
   const b=await fxBlob[k];if(!b)return fb();
   const o=$("#fxo"),img=new Image(),url=URL.createObjectURL(b);   // fresh URL so the animation always starts from frame 1
@@ -550,7 +581,8 @@ async function playFx(k,msg,n){
   const close=()=>{clearTimeout(fxT);o.classList.remove("show");try{a.pause()}catch(e){}setTimeout(()=>{if(!o.classList.contains("show")){o.replaceChildren();URL.revokeObjectURL(url)}},300);o.onclick=null};
   clearTimeout(fxT);fxT=setTimeout(close,FX[k].ms);o.onclick=close;
 }
-(window.requestIdleCallback||(f=>setTimeout(f,1500)))(fxPreload);
+// only once a card is open: the line's animation first; the bingo's when that card is getting close (8+ seals or a line)
+setInterval(()=>{if(!st||!st.marks)return;fxPreload("linea");const n=st.marks.filter(Boolean).length;if(n>=8||st.lines)fxPreload("bingo")},4000);
 // Avisos: when someone makes a line or a bingo, everyone else gets a banner.
 // The sender's phone pings a realtime channel; each receiver checks estado() before showing anything,
 // so a ping alone proves nothing. estado() is also compared on return to the page and every 30 s,
