@@ -113,3 +113,45 @@ grant execute on function public.guardar_sellos(int, uuid, jsonb, int, boolean) 
 grant execute on function public.estado()                                       to anon, authenticated;
 grant execute on function public.admin_asignar(text, int, text)                 to anon, authenticated;
 grant execute on function public.admin_check(text)                              to anon, authenticated;
+
+-- ============================================================================
+-- Migración lineas_en_servidor_y_podio (29/11/2026, ya aplicada)
+-- La base calcula líneas y bingo desde los sellos (no le cree al celular) y guarda
+-- la hora de la primera línea y del bingo de cada cartón, para el podio.
+alter table public.cartones
+  add column if not exists linea_at timestamptz,
+  add column if not exists bingo_at timestamptz;
+
+create or replace function public.cartones_calcular()
+returns trigger language plpgsql set search_path = public as $$
+declare n int := 0; todo boolean := false;
+begin
+  if jsonb_typeof(new.marks) = 'array' and jsonb_array_length(new.marks) = 16 then
+    select count(*) into n
+      from (values (array[0,1,2,3]),(array[4,5,6,7]),(array[8,9,10,11]),(array[12,13,14,15]),
+                   (array[0,4,8,12]),(array[1,5,9,13]),(array[2,6,10,14]),(array[3,7,11,15]),
+                   (array[0,5,10,15]),(array[3,6,9,12])) as l(ix)
+     where (select bool_and((new.marks -> i) = 'true'::jsonb) from unnest(l.ix) as i);
+    select coalesce(bool_and(v = 'true'::jsonb), false) into todo from jsonb_array_elements(new.marks) as v;
+  end if;
+  new.lineas   := n;
+  new.lleno    := todo;
+  new.linea_at := case when n > 0 then coalesce(old.linea_at, now()) end;
+  new.bingo_at := case when todo  then coalesce(old.bingo_at, now()) end;
+  return new;
+end $$;
+
+drop trigger if exists cartones_calcular on public.cartones;
+create trigger cartones_calcular before update on public.cartones
+  for each row execute function public.cartones_calcular();
+
+create or replace function public.podio()
+returns table (tipo text, id int, nombre text, at timestamptz)
+language sql security definer set search_path = public as $$
+  (select 'linea'::text, c.id, c.nombre, c.linea_at from public.cartones c
+    where c.linea_at is not null order by c.linea_at limit 3)
+  union all
+  (select 'bingo'::text, c.id, c.nombre, c.bingo_at from public.cartones c
+    where c.bingo_at is not null order by c.bingo_at limit 3);
+$$;
+grant execute on function public.podio() to anon, authenticated;

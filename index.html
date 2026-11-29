@@ -273,6 +273,13 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .aviso.bingo b{background:#3c6b3f;font-size:27px}
 .aviso span{min-width:0;font:400 16px/1.25 "Courier Prime",monospace;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.aviso{transition:none}}
+.podio{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.podio h4{margin:0 0 6px;font:400 17px "Special Elite",monospace;color:var(--red)}
+.pod-i{display:flex;align-items:baseline;gap:6px;padding:5px 0;border-bottom:1.5px dashed rgba(54,53,47,.25)}
+.pod-i .m{font-size:18px}.pod-i .who{flex:1;min-width:0;overflow-wrap:anywhere}.pod-i small{color:#7a766c}
+.pod-i time{font:700 14px "Courier Prime",monospace}
+@media(max-width:420px){.podio{grid-template-columns:1fr}}
+.pill.nosig{background:#fbf6ec;color:var(--ink);border-color:#c98a1e}
 .fxo{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s;pointer-events:none}
 .fxo.show{opacity:1;pointer-events:auto}
 .fxo img{width:min(96vw,92vh,620px);height:auto;aspect-ratio:1}
@@ -344,6 +351,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   <div id="pBody" hidden>
     <div class="status" id="pSum"></div>
     <p class="hint onred">Se actualiza solo cada 10 segundos. <button type="button" class="ghost psmall" id="pRef">Actualizar ahora</button></p>
+
+    <h3>Podio</h3>
+    <div class="panel" id="pPodio"></div>
 
     <h3>Quién va más cerca</h3>
     <div class="panel" id="pRank"></div>
@@ -685,7 +695,8 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitCells);
 function status(w){
   const n=st.cells.filter((s,i)=>s>=0&&st.marks[i]).length,tot=st.cells.filter(s=>s>=0).length;
   $("#status").innerHTML=`<span class="pill">${n} de ${tot} selladas</span>`+
-    (w.count&&!w.full?`<span class="pill hot">¡Línea!</span>`:"")+(w.full?`<span class="pill hot">¡Cartón lleno!</span>`:"");
+    (w.count&&!w.full?`<span class="pill hot">¡Línea!</span>`:"")+(w.full?`<span class="pill hot">¡Cartón lleno!</span>`:"")+
+    (syncFail?`<span class="pill nosig">Sin señal · se guarda solo al volver</span>`:"");
 }
 let bt;function bubble(m){const b=$("#bubble");b.textContent=m;b.classList.add("show");clearTimeout(bt);bt=setTimeout(()=>b.classList.remove("show"),2800)}
 
@@ -699,7 +710,16 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#sheetBg").hidden)closeS
 $("#shGo").addEventListener("click",()=>{const i=shI;$("#sheetBg").hidden=true;toggleCell(i)});
 $("#grid").addEventListener("click",e=>{const b=e.target.closest("button.cell");if(b)openSheet(+b.dataset.i)});
 let syncT=null;
-function syncMarks(){if(!sb||!st)return;clearTimeout(syncT);const id=st.id,m=st.marks.slice(),w=evalWins();syncT=setTimeout(()=>{const ping=avSend;avSend=false;rpc("guardar_sellos",{p_id:id,p_token:TOKEN,p_marks:m,p_lineas:w.count,p_lleno:w.full}).then(()=>{if(ping)avPing()}).catch(()=>{})},500)}
+// Saving seals: if the network fails, keep the latest seals and try again (2 s, 4 s, 8 s... up to 30 s,
+// and right away when the phone is back online), so a weak party wifi never loses a seal.
+var syncFail=false,syncTry=0,syncRT=null;
+function syncMarks(){if(!sb||!st)return;clearTimeout(syncT);clearTimeout(syncRT);syncTry=0;syncT=setTimeout(syncNow,500)}
+async function syncNow(){if(!sb||!st)return;const id=st.id,m=st.marks.slice(),w=evalWins();
+  try{const ok=await rpc("guardar_sellos",{p_id:id,p_token:TOKEN,p_marks:m,p_lineas:w.count,p_lleno:w.full});
+    const was=syncFail;syncFail=false;syncTry=0;if(avSend){avSend=false;if(ok)avPing()}if(was&&st)status(evalWins())}
+  catch(e){const was=syncFail;syncFail=true;syncTry++;clearTimeout(syncRT);syncRT=setTimeout(syncNow,Math.min(30000,2000*Math.pow(2,syncTry-1)));if(!was&&st)status(evalWins())}}
+addEventListener("online",()=>{if(syncFail){clearTimeout(syncRT);syncNow()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&syncFail){clearTimeout(syncRT);syncNow()}});
 function toggleCell(i){
   const s=st.cells[i];st.marks[i]=!st.marks[i];store.set(key(st.id),st.marks);
   if(st.marks[i]){$("#lastTxt").textContent=SIT[s].t;const l=$("#lastLink");l.href="#casilla-"+(s+1);l.hidden=false}
@@ -922,7 +942,8 @@ async function loadPanel(){
   $("#pErr").textContent="";
   const reg=pRows.filter(r=>r.registrado).length,fir=pRows.filter(r=>r.firmado).length,lin=pRows.filter(r=>r.lineas>0).length,ful=pRows.filter(r=>r.lleno);
   $("#pSum").innerHTML=`<span class="pill">${reg} ${reg===1?"registrado":"registrados"}</span><span class="pill">${fir} ${fir===1?"firmó":"firmaron"}</span><span class="pill${lin?" hot":""}">${lin} con línea</span>`+(ful.length?`<span class="pill hot">¡BINGO! ${ful.map(r=>esc(r.nombre||"N.º "+pad2(r.id))).join(", ")}</span>`:"");
-  renderRank();renderFeed();renderVerify();
+  let pod=[];try{pod=await rpc("podio",{})||[]}catch(e){}
+  renderPodio(pod);renderRank();renderFeed();renderVerify();
   $("#pRows").innerHTML=pRows.map(r=>{
     const m=Array.isArray(r.marks)?r.marks:[],n=m.filter(Boolean).length;
     const est=r.lleno?'<span class="st-win">¡BINGO!</span>':r.lineas>0?`<span class="st-win">${r.lineas===1?"1 línea":r.lineas+" líneas"}</span>`:r.firmado?'<span class="st-ok">Firmó</span>':r.registrado?"Registrado":r.nombre?"Asignado":'<span class="st-libre">Libre</span>';
@@ -944,6 +965,13 @@ $("#pRows").addEventListener("click",async e=>{
 const BASE_URL=location.origin+location.pathname;
 const cnt=r=>(Array.isArray(r.marks)?r.marks:[]).filter(Boolean).length;
 const ago=t=>{if(!t)return"";const m=Math.round((Date.now()-new Date(t))/60000);return m<1?"recién":m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:new Date(t).toLocaleDateString("es-AR",{day:"numeric",month:"short"})};
+// The first three lines and the first three bingos, as the database recorded them.
+function renderPodio(pod){
+  const hhmm=t=>new Date(t).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false}),MED=["🥇","🥈","🥉"];
+  const col=(tipo,tit)=>{const l=pod.filter(r=>r.tipo===tipo);
+    return `<div><h4>${tit}</h4>${l.length?l.map((r,k)=>`<div class="pod-i"><span class="m" aria-label="${k+1}º">${MED[k]}</span><span class="who">${esc(r.nombre||"Sin nombre")} <small>N.º ${pad2(r.id)}</small></span><time>${hhmm(r.at)}</time></div>`).join(""):'<p class="hint" style="margin:0">Todavía nadie.</p>'}</div>`};
+  $("#pPodio").innerHTML=`<div class="podio">${col("linea","Primera línea")}${col("bingo","Bingo")}</div>`;
+}
 function renderRank(){
   const top=pRows.filter(r=>r.registrado).sort((a,b)=>(b.lleno-a.lleno)||(b.lineas-a.lineas)||(cnt(b)-cnt(a))).slice(0,6);
   $("#pRank").innerHTML=top.length?`<div class="rank">${top.map((r,k)=>`<div class="ri"><b class="n" style="font:700 16px 'Courier Prime',monospace;color:var(--red)">${pad2(r.id)}</b><div>${esc(r.nombre)}${r.lleno?' <span class="st-win">¡BINGO!</span>':r.lineas?` <span class="st-win">${r.lineas===1?"1 línea":r.lineas+" líneas"}</span>`:""}<div class="bar"><i style="width:${cnt(r)/16*100}%"></i></div></div><span>${cnt(r)}/16</span></div>`).join("")}</div>`:'<p class="hint" style="margin:0">Todavía nadie selló nada.</p>';
