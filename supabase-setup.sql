@@ -155,3 +155,14 @@ language sql security definer set search_path = public as $$
     where c.bingo_at is not null order by c.bingo_at limit 3);
 $$;
 grant execute on function public.podio() to anon, authenticated;
+
+-- ============================================================================
+-- Migraciones reiniciar_e_invitados e invitados_apodos (29/11/2026, ya aplicadas)
+-- config.partida: id de la partida; los celulares lo comparan y olvidan una partida vieja.
+-- config.invitados: lista JSON de nombres completos, con apodos opcionales entre paréntesis:
+--   ["Gabriela Pérez (Gaby, Gabi)", "Andrés Pérez (Andy)"]
+-- partida()                      -> id de la partida actual (público)
+-- admin_reiniciar(pin)           -> libera los 36 cartones y abre una partida nueva
+-- admin_invitados(pin [, lista]) -> lee o reemplaza la lista de invitados
+-- invitados_sugerir(texto)       -> hasta 5 nombres cuyo nombre o apodo empieza con cada palabra escrita
+-- (definiciones completas: ver el historial de migraciones del proyecto en Supabase)

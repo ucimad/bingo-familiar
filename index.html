@@ -273,6 +273,10 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .aviso.bingo b{background:#3c6b3f;font-size:27px}
 .aviso span{min-width:0;font:400 16px/1.25 "Courier Prime",monospace;color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.aviso{transition:none}}
+.guess{margin-top:12px;padding:12px 14px;background:#fff9ea;border:2px dashed var(--ink)}
+.guess p{margin:0 0 10px;font-size:19px}.guess .row{gap:8px}.guess .col{display:flex;flex-direction:column;gap:8px}
+.guess button{width:100%}
+button.danger{background:var(--red);color:#fff}
 .podio{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .podio h4{margin:0 0 6px;font:400 17px "Special Elite",monospace;color:var(--red)}
 .pod-i{display:flex;align-items:baseline;gap:6px;padding:5px 0;border-bottom:1.5px dashed rgba(54,53,47,.25)}
@@ -306,6 +310,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
       <label for="name">Tu nombre</label>
       <input id="name" type="text" autocomplete="given-name" placeholder="Ej: Tía Marta" maxlength="30" required style="width:100%;margin-bottom:12px">
       <button type="submit" style="width:100%">Ver mi cartón</button>
+      <div class="guess" id="fGuess" hidden aria-live="polite"></div>
       <p class="hint" id="fWho" hidden></p>
       <p class="err" id="fErr" role="alert"></p>
       <p class="hint" style="text-align:center"><a href="#" id="paperLink" style="color:var(--ink)">Juego solo con el cartón impreso</a></p>
@@ -382,6 +387,22 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
     <h3>Links y mensajes</h3>
     <div class="panel" id="pTools"></div>
+
+    <h3>Lista de invitados</h3>
+    <div class="panel">
+      <p class="hint" style="margin-top:0">Una persona por renglón, con nombre y apellido. Los apodos van entre paréntesis: <b>Gabriela Pérez (Gaby, Gabi)</b>. Cuando alguien escribe su nombre al registrarse, la página le pregunta si es esa persona. La lista se guarda en la base, no en la página.</p>
+      <textarea id="guests" rows="8" placeholder="Gabriela Pérez (Gaby)&#10;Andrés Pérez (Andy)&#10;Ana María López" style="width:100%;font:16px 'Courier Prime',monospace;padding:10px;border:1.5px solid var(--line)"></textarea>
+      <div class="row" style="margin-top:8px"><button type="button" id="guestsGo">Guardar lista</button></div>
+      <p class="err" id="guestsMsg" role="status"></p>
+    </div>
+
+    <h3>Reiniciar todo</h3>
+    <div class="panel">
+      <p class="hint" style="margin-top:0">Libera los 36 cartones: borra nombres, firmas, sellos y el podio. Cada celular olvida la partida anterior la próxima vez que abre la página. La lista de invitados, el PIN y las reglas quedan como están. <b>No se puede deshacer.</b></p>
+      <label for="rstTxt">Para confirmar, escribí REINICIAR</label>
+      <div class="row"><input id="rstTxt" type="text" autocomplete="off" autocapitalize="characters" placeholder="REINICIAR"><button type="button" id="rstGo" class="danger">Reiniciar todo</button></div>
+      <p class="err" id="rstMsg" role="status"></p>
+    </div>
   </div>
   <a class="btn ghost back" href="#">Volver al juego</a>
 </section>
@@ -626,6 +647,14 @@ function avInit(){if(!sb)return;
   setInterval(()=>{if(!document.hidden)avCheck()},30000)}
 let avSend=false;
 function avPing(){if(!avCh)return;try{avCh.send({type:"broadcast",event:"canto",payload:{id:st&&st.id}})}catch(e){}}
+// When the organiser resets the game, the database gets a new round id; a phone holding an older one forgets
+// its card and seals (keeping its device token) and reloads clean.
+function avForget(){try{for(const k of Object.keys(localStorage))if(k.startsWith("bingo:")&&!["bingo:token","bingo:partida","bingo:ronda"].includes(k))localStorage.removeItem(k)}catch(e){}}
+async function checkRonda(){if(!sb)return;let r;try{r=await rpc("partida",{})}catch(e){return}if(!r)return;
+  let mine=null;try{mine=localStorage.getItem("bingo:ronda")}catch(e){}
+  try{localStorage.setItem("bingo:ronda",r)}catch(e){}
+  if(mine&&mine!==r){avForget();if($("#v-panel").hidden)location.reload()}}
+checkRonda();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkRonda()});
 avInit();
 function confetti(n){const c=document.createElement("div");c.className="confetti";const cols=["#d23b37","#e9b23a","#3f8f4e","#ffffff","#b7c79d"];
  c.innerHTML=Array.from({length:n},(_,i)=>`<i style="left:50%;top:45%;background:${cols[i%5]};--x:${Math.round((Math.random()-.5)*innerWidth)}px;--y:${Math.round((Math.random()-.2)*innerHeight*.9)}px;--rr:${Math.round(Math.random()*720)}deg;animation-delay:${Math.random()*.15}s"></i>`).join("");
@@ -741,7 +770,20 @@ $("#f").addEventListener("submit",e=>{e.preventDefault();
   const id=parseInt($("#cid").value,10),n=$("#name").value;
   if(!(id>=1&&id<=CARDS.length)){$("#fErr").textContent="Poné el número de tu cartón, del 01 al "+pad2(CARDS.length)+".";return}
   if(!norm(n)){$("#fErr").textContent="Poné tu nombre.";return}
-  $("#fErr").textContent="";if(location.hash)history.replaceState(null,"",location.pathname+location.search);open(id,n)});
+  $("#fErr").textContent="";if(location.hash)history.replaceState(null,"",location.pathname+location.search);askWho(id,n)});
+// Guest list: "¿Sos Gabriela Pérez?" when the typed name (or nickname) matches someone on the list.
+async function askWho(id,n){
+  const box=$("#fGuess");let opts=[];
+  if(sb){try{opts=await rpc("invitados_sugerir",{p_texto:n})||[]}catch(e){opts=[]}}
+  const exact=opts.find(o=>norm(o)===norm(n));
+  if(!opts.length||exact){box.hidden=true;return open(id,exact||n)}
+  box.innerHTML=opts.length===1
+    ?`<p>¿Sos <b>${esc(opts[0])}</b>?</p><div class="row"><button type="button" data-n="${esc(opts[0])}">Sí, soy yo</button><button type="button" class="ghost" data-none>No, soy otra persona</button></div>`
+    :`<p>¿Quién sos?</p><div class="col">${opts.map(o=>`<button type="button" data-n="${esc(o)}">${esc(o)}</button>`).join("")}<button type="button" class="ghost" data-none>Ninguno de estos</button></div>`;
+  box.hidden=false;box.querySelector("button").focus();
+  box.onclick=e=>{const b=e.target.closest("button");if(!b)return;box.hidden=true;box.onclick=null;
+    const name=b.hasAttribute("data-none")?n:b.dataset.n;$("#name").value=name;open(id,name)};
+}
 $("#change")?.addEventListener("click",()=>{$("#play").hidden=true;$("#start").hidden=false;$("#confirm").hidden=true;$("#cid").value="";$("#cid").focus()});
 $("#reset")?.addEventListener("click",()=>{$("#confirm").hidden=false});
 $("#no")?.addEventListener("click",()=>{$("#confirm").hidden=true});
@@ -933,13 +975,25 @@ try{pin=sessionStorage.getItem("bingo:pin")}catch(e){}
 function showPanel(){
   setGate(false);$("#v-juego").hidden=true;$("#v-reglas").hidden=true;$("#v-panel").hidden=false;window.scrollTo(0,0);
   if(!sb){$("#pinBox").hidden=false;$("#pBody").hidden=true;$("#pinErr").textContent="Falta conectar la base de datos (SB_URL y SB_KEY).";return}
-  if(pin){$("#pinBox").hidden=true;$("#pBody").hidden=false;renderTools();loadPanel();clearInterval(pTimer);pTimer=setInterval(()=>{if(!$("#v-panel").hidden&&pEdit===null)loadPanel()},10000)}
+  if(pin){$("#pinBox").hidden=true;$("#pBody").hidden=false;renderTools();loadPanel();loadGuests();clearInterval(pTimer);pTimer=setInterval(()=>{if(!$("#v-panel").hidden&&pEdit===null)loadPanel()},10000)}
   else{$("#pinBox").hidden=false;$("#pBody").hidden=true;$("#pin").focus()}
 }
 $("#pinGo").addEventListener("click",async()=>{const v=$("#pin").value.trim();if(!v){$("#pinErr").textContent="Poné el PIN.";return}
   try{const ok=await rpc("admin_check",{p_pin:v});if(!ok){$("#pinErr").textContent="PIN incorrecto.";return}pin=v;try{sessionStorage.setItem("bingo:pin",v)}catch(e){}$("#pinErr").textContent="";showPanel()}
   catch(e){$("#pinErr").textContent="No se pudo conectar con la base."}});
 $("#pRef").addEventListener("click",()=>loadPanel());
+async function loadGuests(){try{const l=await rpc("admin_invitados",{p_pin:pin});if(Array.isArray(l))$("#guests").value=l.join("\n")}catch(e){}}
+$("#guestsGo").addEventListener("click",async()=>{const list=$("#guests").value.split("\n").map(x=>x.trim()).filter(x=>x.length>=2);
+  try{const l=await rpc("admin_invitados",{p_pin:pin,p_lista:list});if(!Array.isArray(l)){$("#guestsMsg").textContent="PIN vencido: volvé a entrar.";return}
+    $("#guests").value=l.join("\n");$("#guestsMsg").textContent=`Guardada: ${l.length} ${l.length===1?"invitado":"invitados"}.`}
+  catch(e){$("#guestsMsg").textContent="No se pudo guardar. Probá de nuevo."}});
+$("#rstGo").addEventListener("click",async()=>{if($("#rstTxt").value.trim().toUpperCase()!=="REINICIAR"){$("#rstMsg").textContent="Escribí REINICIAR para confirmar.";return}
+  $("#rstGo").disabled=true;
+  try{const ok=await rpc("admin_reiniciar",{p_pin:pin});
+    if(!ok){$("#rstMsg").textContent="PIN vencido: volvé a entrar.";return}
+    $("#rstTxt").value="";$("#rstMsg").textContent="Listo: los 36 cartones están libres.";avForget();loadPanel()}
+  catch(e){$("#rstMsg").textContent="No se pudo reiniciar. Probá de nuevo."}
+  finally{$("#rstGo").disabled=false}});
 let pRows=[];
 async function loadPanel(){
   try{pRows=await rpc("estado",{})||[]}catch(e){$("#pErr").textContent="No se pudo leer la base. Reintento en 10 segundos.";return}
